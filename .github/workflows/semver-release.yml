@@ -46,7 +46,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.22.x
+          go-version-file: go.mod
       - name: Install terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -73,7 +73,7 @@ jobs:
       - name: Generate documentation
         run: make doc
       - name: Install dependencies
-        run: npm i
+        run: npm ci
       # - name: Check commit format
       #   # Checks commit from latest tag on this branch
       #   # run: npx commitlint --from $(git describe --tags) --to HEAD --verbose
