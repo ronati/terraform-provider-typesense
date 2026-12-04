@@ -14,6 +14,8 @@
 ## Support
 
 - Supports v28.0+ version of Typesense.
+- macOS binaries require macOS 12 (Monterey) or later.
+- Windows binaries are available for x86, x64, and ARM64.
 
 ## Requirements
 
