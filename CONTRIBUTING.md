@@ -44,7 +44,7 @@ Thank you for your interest in contributing to the Terraform Typesense Provider!
 
 ### Prerequisites
 
-- **Go 1.22+**: [Download Go](https://golang.org/dl/)
+- **Go**: Install the toolchain specified in [go.mod](go.mod).
 - **Node.js 18+**: Required for commit message validation (optional for development)
 - **Docker**: Required for running acceptance tests locally
 - **Terraform CLI**: [Install Terraform](https://developer.hashicorp.com/terraform/downloads)
