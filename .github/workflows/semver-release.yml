@@ -73,7 +73,7 @@ jobs:
       - name: Generate documentation
         run: make doc
       - name: Install dependencies
-        run: npm i
+        run: npm ci
       # - name: Check commit format
       #   # Checks commit from latest tag on this branch
       #   # run: npx commitlint --from $(git describe --tags) --to HEAD --verbose
