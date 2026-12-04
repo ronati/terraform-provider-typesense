@@ -1,3 +1,10 @@
+## [2.7.1](https://github.com/ronati/terraform-provider-typesense/compare/v2.7.0...v2.7.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update vulnerable Go modules ([3bd3582](https://github.com/ronati/terraform-provider-typesense/commit/3bd3582e7de782fc087d34de12da0a8d671393d6))
+
 # [2.7.0](https://github.com/ronati/terraform-provider-typesense/compare/v2.6.0...v2.7.0) (2026-02-20)
 
 
