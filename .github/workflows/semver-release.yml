@@ -73,13 +73,13 @@ jobs:
       - name: Generate documentation
         run: make doc
       - name: Install dependencies
-        run: npm ci
+        run: corepack pnpm install --frozen-lockfile
       # - name: Check commit format
       #   # Checks commit from latest tag on this branch
-      #   # run: npx commitlint --from $(git describe --tags) --to HEAD --verbose
+      #   # run: corepack pnpm exec commitlint --from $(git describe --tags) --to HEAD --verbose
       #   # TODO: replace this line with the one above once we published our first semver tag
-      #   run: npx commitlint --from 3a7bc32 --to HEAD --verbose
+      #   run: corepack pnpm exec commitlint --from 3a7bc32 --to HEAD --verbose
       - name: Release
         env:
           GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
-        run: npx semantic-release
+        run: corepack pnpm exec semantic-release

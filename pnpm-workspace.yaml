@@ -1,0 +1,3 @@
+overrides:
+  # .releaserc.json uses Git for releases. Skip the unused npm publishing plugin and its bundled CLI.
+  "semantic-release@25>@semantic-release/npm": "-"

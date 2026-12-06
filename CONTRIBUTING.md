@@ -31,7 +31,7 @@ Thank you for your interest in contributing to the Terraform Typesense Provider!
    go mod download
 
    # Install Node.js dependencies for commit validation
-   npm install
+   corepack pnpm install --frozen-lockfile
    ```
 
 5. **Setup git hooks** (optional but recommended):
@@ -45,7 +45,7 @@ Thank you for your interest in contributing to the Terraform Typesense Provider!
 ### Prerequisites
 
 - **Go**: Install the toolchain specified in [go.mod](go.mod).
-- **Node.js 18+**: Required for commit message validation (optional for development)
+- **Node.js with Corepack**: CI uses the latest Node.js 22.x release for commit validation and release tooling.
 - **Docker**: Required for running acceptance tests locally
 - **Terraform CLI**: [Install Terraform](https://developer.hashicorp.com/terraform/downloads)
 
@@ -178,10 +178,10 @@ Your commit messages are automatically validated:
 To manually validate your commits:
 ```bash
 # Check last 3 commits
-npx commitlint --from HEAD~3 --to HEAD --verbose
+corepack pnpm exec commitlint --from HEAD~3 --to HEAD --verbose
 
-# Check specific commit
-npx commitlint --edit <commit-hash>
+# Check the last commit
+corepack pnpm exec commitlint --from HEAD~1 --to HEAD --verbose
 ```
 
 ## Testing

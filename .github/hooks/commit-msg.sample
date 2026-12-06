@@ -9,21 +9,18 @@
 #
 # Or use a git hook manager like husky or lefthook
 
-# Check if commitlint is available
-if ! command -v npx >/dev/null 2>&1; then
-    echo "Warning: npx not found. Skipping commit message validation."
-    echo "Install Node.js and run 'npm install' to enable validation."
+if ! command -v node >/dev/null 2>&1; then
+    echo "Warning: node not found. Skipping commit message validation."
     exit 0
 fi
 
-# Check if node_modules exists
-if [ ! -d "node_modules" ]; then
-    echo "Warning: node_modules not found. Run 'npm install' to enable commit message validation."
+if [ ! -x "node_modules/.bin/commitlint" ]; then
+    echo "Run 'corepack pnpm install --frozen-lockfile' to enable commit message validation."
     exit 0
 fi
 
 # Validate the commit message
-npx commitlint --edit "$1"
+node_modules/.bin/commitlint --edit "$1"
 exit_code=$?
 
 if [ $exit_code -ne 0 ]; then
