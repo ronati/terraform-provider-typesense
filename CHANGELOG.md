@@ -1,3 +1,19 @@
+# [2.8.0](https://github.com/ronati/terraform-provider-typesense/compare/v2.7.1...v2.8.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **api-key:** replace the key when value changes ([94fb4a3](https://github.com/ronati/terraform-provider-typesense/commit/94fb4a3f9e20097fc23d7d280a557ca1cccfe200))
+* **collection:** force replacement when enable_nested_fields changes ([e384eb4](https://github.com/ronati/terraform-provider-typesense/commit/e384eb4c5a14f67287234972e562d0be0b5b8f03))
+* **document:** remove keys dropped from the configuration ([a062452](https://github.com/ronati/terraform-provider-typesense/commit/a06245247f0d7aa212e4e057153e1f95d87a4b52))
+* **provider:** detect missing resources by HTTP status ([1648e1f](https://github.com/ronati/terraform-provider-typesense/commit/1648e1fed871be16e8bb74c0020aa493d4ed1fd1))
+* **synonym:** store empty root as null and support dotted IDs ([48702df](https://github.com/ronati/terraform-provider-typesense/commit/48702df171fc3110c1650efc18bca2a5ebca3aa7))
+
+
+### Features
+
+* **alias:** repoint alias in place when collection_name changes ([71656b0](https://github.com/ronati/terraform-provider-typesense/commit/71656b07d5ebee290540c1fded7d0b43464fc086))
+
 ## [2.7.1](https://github.com/ronati/terraform-provider-typesense/compare/v2.7.0...v2.7.1) (2026-12-04)
 
 
