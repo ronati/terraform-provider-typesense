@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"reflect"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -12,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -132,8 +132,11 @@ func (r *CollectionResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"enable_nested_fields": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Enable nested fields, must be enabled to use object/object[] types",
+				MarkdownDescription: "Enable nested fields, must be enabled to use object/object[] types. Changing this forces a new collection.",
 				Default:             booldefault.StaticBool(false),
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.RequiresReplace(),
+				},
 			},
 			"symbols_to_index": schema.ListAttribute{
 				ElementType:         types.StringType,
@@ -331,7 +334,7 @@ func (r *CollectionResource) Configure(ctx context.Context, req resource.Configu
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *http.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf("Expected *typesense.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 
 		return
@@ -355,22 +358,16 @@ func (r *CollectionResource) Create(ctx context.Context, req resource.CreateRequ
 	schema.DefaultSortingField = data.DefaultSortingField.ValueStringPointer()
 	schema.EnableNestedFields = data.EnableNestedFields.ValueBoolPointer()
 
-	symbolsToIndex := []string{}
-	for _, symbol := range data.SymbolsToIndex {
-		symbolsToIndex = append(symbolsToIndex, symbol.ValueString())
-	}
+	symbolsToIndex := convertTerraformArrayToStringArray(data.SymbolsToIndex)
 	schema.SymbolsToIndex = &symbolsToIndex
 
-	tokensSeparators := []string{}
-	for _, token := range data.TokenSeparators {
-		tokensSeparators = append(tokensSeparators, token.ValueString())
-	}
-	schema.TokenSeparators = &tokensSeparators
+	tokenSeparators := convertTerraformArrayToStringArray(data.TokenSeparators)
+	schema.TokenSeparators = &tokenSeparators
 
 	fields := []api.Field{}
 
 	for _, field := range data.Fields {
-		fields = append(fields, filedModelToApiField(field))
+		fields = append(fields, fieldModelToApiField(field))
 	}
 
 	schema.Fields = fields
@@ -381,29 +378,7 @@ func (r *CollectionResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
-	data.Id = types.StringValue(collection.Name)
-	data.Name = types.StringValue(collection.Name)
-
-	if collection.DefaultSortingField != nil && *collection.DefaultSortingField != "" {
-		data.DefaultSortingField = types.StringPointerValue(collection.DefaultSortingField)
-	}
-
-	data.EnableNestedFields = types.BoolPointerValue(collection.EnableNestedFields)
-	data.Fields = flattenCollectionFields(collection.Fields)
-
-	data.SymbolsToIndex = []types.String{}
-	if collection.SymbolsToIndex != nil {
-		for _, symbol := range *collection.SymbolsToIndex {
-			data.SymbolsToIndex = append(data.SymbolsToIndex, types.StringValue(symbol))
-		}
-	}
-
-	data.TokenSeparators = []types.String{}
-	if collection.TokenSeparators != nil {
-		for _, token := range *collection.TokenSeparators {
-			data.TokenSeparators = append(data.TokenSeparators, types.StringValue(token))
-		}
-	}
+	applyCollectionResponse(&data, collection)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -423,7 +398,7 @@ func (r *CollectionResource) Read(ctx context.Context, req resource.ReadRequest,
 	collection, err := r.client.Collection(id).Retrieve(ctx)
 
 	if err != nil {
-		if strings.Contains(err.Error(), "Not Found") {
+		if isNotFound(err) {
 			resp.State.RemoveResource(ctx)
 		} else {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to retrieve collection, got error: %s", err))
@@ -432,8 +407,14 @@ func (r *CollectionResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
-	tflog.Info(ctx, "###Got collection name:"+collection.Name)
+	applyCollectionResponse(&data, collection)
 
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// applyCollectionResponse copies the server-side collection into the Terraform model.
+// deletion_protection is Terraform-only and is left untouched.
+func applyCollectionResponse(data *CollectionResourceModel, collection *api.CollectionResponse) {
 	data.Id = types.StringValue(collection.Name)
 	data.Name = types.StringValue(collection.Name)
 
@@ -444,25 +425,15 @@ func (r *CollectionResource) Read(ctx context.Context, req resource.ReadRequest,
 	data.EnableNestedFields = types.BoolPointerValue(collection.EnableNestedFields)
 	data.Fields = flattenCollectionFields(collection.Fields)
 
+	data.SymbolsToIndex = []types.String{}
 	if collection.SymbolsToIndex != nil {
-		data.SymbolsToIndex = []types.String{}
-		if collection.SymbolsToIndex != nil {
-			for _, symbol := range *collection.SymbolsToIndex {
-				data.SymbolsToIndex = append(data.SymbolsToIndex, types.StringValue(symbol))
-			}
-		}
+		data.SymbolsToIndex = convertStringArrayToTerraformArray(*collection.SymbolsToIndex)
 	}
 
+	data.TokenSeparators = []types.String{}
 	if collection.TokenSeparators != nil {
-		data.TokenSeparators = []types.String{}
-		if collection.TokenSeparators != nil {
-			for _, token := range *collection.TokenSeparators {
-				data.TokenSeparators = append(data.TokenSeparators, types.StringValue(token))
-			}
-		}
+		data.TokenSeparators = convertStringArrayToTerraformArray(*collection.TokenSeparators)
 	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func boolPointerValueWithDefault(ptr *bool, defaultVal bool) types.Bool {
@@ -542,9 +513,9 @@ func (r *CollectionResource) Update(ctx context.Context, req resource.UpdateRequ
 	for _, field := range plan.Fields {
 		// item not exists, need to create
 		if _, ok := stateItems[field.Name.ValueString()]; !ok {
-			schema.Fields = append(schema.Fields, filedModelToApiField(field))
+			schema.Fields = append(schema.Fields, fieldModelToApiField(field))
 
-			tflog.Info(ctx, "###Field will be created: "+field.Name.ValueString())
+			tflog.Info(ctx, "Field will be created: "+field.Name.ValueString())
 
 		} else if !fieldsEqual(stateItems[field.Name.ValueString()], field) {
 			// item was changed, need to update
@@ -554,12 +525,12 @@ func (r *CollectionResource) Update(ctx context.Context, req resource.UpdateRequ
 					Drop: drop,
 					Name: field.Name.ValueString(),
 				},
-				filedModelToApiField(field))
-			tflog.Info(ctx, "###Field will be updated: "+field.Name.ValueString())
+				fieldModelToApiField(field))
+			tflog.Info(ctx, "Field will be updated: "+field.Name.ValueString())
 
 		} else {
 			// item was not changed, do nothing
-			tflog.Info(ctx, "###Field remaining the same: "+field.Name.ValueString())
+			tflog.Info(ctx, "Field remaining the same: "+field.Name.ValueString())
 		}
 
 		// delete processed field from the state object
@@ -572,7 +543,7 @@ func (r *CollectionResource) Update(ctx context.Context, req resource.UpdateRequ
 				Drop: drop,
 				Name: field.Name.ValueString(),
 			})
-		tflog.Info(ctx, "###Field will be deleted: "+field.Name.ValueString())
+		tflog.Info(ctx, "Field will be deleted: "+field.Name.ValueString())
 	}
 
 	// Only call Typesense API if there are actual field changes
@@ -592,29 +563,7 @@ func (r *CollectionResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
-	plan.Id = types.StringValue(collection.Name)
-	plan.Name = types.StringValue(collection.Name)
-
-	if collection.DefaultSortingField != nil && *collection.DefaultSortingField != "" {
-		plan.DefaultSortingField = types.StringPointerValue(collection.DefaultSortingField)
-	}
-
-	plan.EnableNestedFields = types.BoolPointerValue(collection.EnableNestedFields)
-	plan.Fields = flattenCollectionFields(collection.Fields)
-
-	plan.SymbolsToIndex = []types.String{}
-	if collection.SymbolsToIndex != nil {
-		for _, symbol := range *collection.SymbolsToIndex {
-			plan.SymbolsToIndex = append(plan.SymbolsToIndex, types.StringValue(symbol))
-		}
-	}
-
-	plan.TokenSeparators = []types.String{}
-	if collection.TokenSeparators != nil {
-		for _, token := range *collection.TokenSeparators {
-			plan.TokenSeparators = append(plan.TokenSeparators, types.StringValue(token))
-		}
-	}
+	applyCollectionResponse(&plan, collection)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -638,12 +587,12 @@ func (r *CollectionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 
-	tflog.Warn(ctx, "###Delete collection with id="+data.Id.ValueString())
+	tflog.Warn(ctx, "Delete collection with id="+data.Id.ValueString())
 
 	_, err := r.client.Collection(data.Id.ValueString()).Delete(ctx)
 
 	if err != nil {
-		if strings.Contains(err.Error(), "Not Found") {
+		if isNotFound(err) {
 			resp.State.RemoveResource(ctx)
 		} else {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete collection, got error: %s", err))
@@ -651,8 +600,6 @@ func (r *CollectionResource) Delete(ctx context.Context, req resource.DeleteRequ
 
 		return
 	}
-
-	data.Id = types.StringValue("")
 }
 
 func (r *CollectionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -715,7 +662,7 @@ func (r *CollectionResource) ModifyPlan(ctx context.Context, req resource.Modify
 	}
 }
 
-func filedModelToApiField(field CollectionResourceFieldModel) api.Field {
+func fieldModelToApiField(field CollectionResourceFieldModel) api.Field {
 	apiField := api.Field{
 		Name:           field.Name.ValueString(),
 		Facet:          field.Facet.ValueBoolPointer(),
