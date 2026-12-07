@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -59,11 +58,8 @@ func (r *AliasResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 				},
 			},
 			"collection_name": schema.StringAttribute{
-				MarkdownDescription: "Collection name",
+				MarkdownDescription: "Name of the collection the alias points to. Changing it repoints the alias in place, without deleting it.",
 				Required:            true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
 			},
 		},
 	}
@@ -80,7 +76,7 @@ func (r *AliasResource) Configure(ctx context.Context, req resource.ConfigureReq
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *http.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf("Expected *typesense.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 
 		return
@@ -126,7 +122,7 @@ func (r *AliasResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	alias, err := r.client.Alias(data.Id.ValueString()).Retrieve(ctx)
 
 	if err != nil {
-		if strings.Contains(err.Error(), "Not Found") {
+		if isNotFound(err) {
 			resp.State.RemoveResource(ctx)
 			resp.Diagnostics.AddWarning("Resource Not Found", fmt.Sprintf("Unable to find alias %s, removing from state", data.Id.ValueString()))
 		} else {
@@ -157,7 +153,7 @@ func (r *AliasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	alias, err := r.client.Aliases().Upsert(ctx, data.Name.ValueString(), body)
 
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create alias, got error: %s", err))
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update alias, got error: %s", err))
 		return
 	}
 
@@ -177,12 +173,12 @@ func (r *AliasResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		return
 	}
 
-	tflog.Warn(ctx, "###Delete alias with id="+data.Id.ValueString())
+	tflog.Warn(ctx, "Delete alias with id="+data.Id.ValueString())
 
 	_, err := r.client.Alias(data.Id.ValueString()).Delete(ctx)
 
 	if err != nil {
-		if strings.Contains(err.Error(), "Not Found") {
+		if isNotFound(err) {
 			resp.State.RemoveResource(ctx)
 		} else {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete alias, got error: %s", err))
@@ -190,8 +186,6 @@ func (r *AliasResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 
 		return
 	}
-
-	data.Id = types.StringValue("")
 }
 
 func (r *AliasResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

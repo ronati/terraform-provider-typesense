@@ -24,7 +24,7 @@ resource "typesense_alias" "my_alias" {
 
 ### Required
 
-- `collection_name` (String) Collection name
+- `collection_name` (String) Name of the collection the alias points to. Changing it repoints the alias in place, without deleting it.
 - `name` (String) Name identifier
 
 ### Read-Only
