@@ -254,10 +254,8 @@ func buildDocumentPatch(prior, desired map[string]interface{}, skip map[string]s
 			patch[k] = v
 		}
 	}
+	// prior comes from state, which never contains "id".
 	for k := range prior {
-		if k == "id" {
-			continue
-		}
 		if _, kept := desired[k]; kept {
 			continue
 		}
