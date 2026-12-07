@@ -84,7 +84,7 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/en/
 # Clone and setup
 git clone https://github.com/ronati/terraform-provider-typesense.git
 cd terraform-provider-typesense
-npm install
+corepack pnpm install --frozen-lockfile
 
 # Setup git hooks for commit validation (optional)
 ./scripts/setup-git-hooks.sh

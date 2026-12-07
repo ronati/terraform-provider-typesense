@@ -118,13 +118,13 @@ make testacc
 ### Validate Commit Messages
 ```bash
 # Install dependencies
-npm install
+corepack pnpm install --frozen-lockfile
 
 # Check recent commits
-npx commitlint --from HEAD~3 --to HEAD --verbose
+corepack pnpm exec commitlint --from HEAD~3 --to HEAD --verbose
 
-# Check specific commit
-npx commitlint --edit <commit-hash>
+# Check the last commit
+corepack pnpm exec commitlint --from HEAD~1 --to HEAD --verbose
 ```
 
 ## Commit Message Examples
@@ -173,7 +173,7 @@ including Docker setup for Typesense.
 
 ### Commit validation fails
 - Ensure your commit messages follow the Conventional Commits format
-- Use `npx commitlint --edit HEAD` to validate your last commit
+- Use `corepack pnpm exec commitlint --from HEAD~1 --to HEAD` to validate your last commit
 - Amend your commit message if needed: `git commit --amend`
 
 ### Tests fail in CI but pass locally

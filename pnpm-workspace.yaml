@@ -1,0 +1,6 @@
+# Corepack pins pnpm. Keep the project lockfile in one document for Dependabot.
+pmOnFail: ignore
+
+overrides:
+  # .releaserc.json uses Git for releases. Skip the unused npm publishing plugin and its bundled CLI.
+  "semantic-release@25>@semantic-release/npm": "-"

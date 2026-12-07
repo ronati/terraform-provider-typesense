@@ -13,22 +13,14 @@ if [ ! -d .git ]; then
     exit 1
 fi
 
-# Check if Node.js is installed
-if ! command -v node >/dev/null 2>&1; then
-    echo "Warning: Node.js is not installed."
-    echo "Commit message validation requires Node.js and npm."
-    echo "Please install Node.js from https://nodejs.org/"
+if ! command -v corepack >/dev/null 2>&1; then
+    echo "Commit message validation requires Node.js with Corepack. CI uses Node.js 22.x."
     echo ""
     echo "Skipping git hook installation."
     exit 1
 fi
 
-# Install npm dependencies if not already installed
-if [ ! -d node_modules ]; then
-    echo "Installing npm dependencies..."
-    npm install
-    echo ""
-fi
+corepack pnpm install --frozen-lockfile
 
 # Install commit-msg hook
 if [ -f .github/hooks/commit-msg.sample ]; then
